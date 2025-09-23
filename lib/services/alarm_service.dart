@@ -24,6 +24,8 @@ void alarmCallback(int id) async {
   final sessionId = prefs.getInt('alarm_session_id_$id');
   
   if (subjectJson != null && startTimeMs != null && sessionId != null) {
+    final subject = Subject.fromJson(subjectJson);
+    
     // Update the study session in database
     final dbHelper = DatabaseHelper();
     final duration = DateTime.now().millisecondsSinceEpoch - startTimeMs;
@@ -44,7 +46,7 @@ void alarmCallback(int id) async {
     }
     
     // Show notification and play alarm
-    await _showAlarmNotification(id, subjectJson, durationMinutes);
+    await _showAlarmNotification(id, subject, durationMinutes);
     
     // Clean up alarm data
     await prefs.remove('alarm_subject_$id');
@@ -54,7 +56,7 @@ void alarmCallback(int id) async {
   }
 }
 
-Future<void> _showAlarmNotification(int id, String subjectJson, int durationMinutes) async {
+Future<void> _showAlarmNotification(int id, Subject subject, int durationMinutes) async {
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
   
@@ -110,18 +112,13 @@ Future<void> _showAlarmNotification(int id, String subjectJson, int durationMinu
     when: DateTime.now().millisecondsSinceEpoch,
   );
   
-  const NotificationDetails platformChannelSpecifics =
+  final NotificationDetails platformChannelSpecifics =
       NotificationDetails(android: androidPlatformChannelSpecifics);
-  
-  // Extract subject name from JSON (simple approach)
-  final subjectName = subjectJson.contains('"name":')
-      ? subjectJson.split('"name":"')[1].split('"')[0]
-      : 'Unknown Subject';
   
   await flutterLocalNotificationsPlugin.show(
     id,
     'Target Completed! 🎉',
-    'You completed your study target for $subjectName! ($durationMinutes minutes)',
+    'You completed your study target for ${subject.name}! ($durationMinutes minutes)',
     platformChannelSpecifics,
   );
   
