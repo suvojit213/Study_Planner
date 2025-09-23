@@ -73,7 +73,10 @@ class _TimerScreenState extends State<TimerScreen> with TickerProviderStateMixin
 
   void _onTargetCompleted() {
     if (_timerService.isTargetCompleted.value) {
-      _showCompletionDialog();
+      // Use a post frame callback to ensure the UI is ready
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _showCompletionDialog();
+      });
     }
   }
 

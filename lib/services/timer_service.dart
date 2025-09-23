@@ -7,6 +7,7 @@ import '../database/database_helper.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_planner/services/subject_service.dart';
+import 'package:study_planner/services/alarm_service.dart';
 
 enum TimerState { stopped, running, paused }
 
@@ -24,6 +25,7 @@ class TimerService extends ChangeNotifier {
   StudySession? _currentSession;
   final DatabaseHelper _dbHelper = DatabaseHelper();
   final ValueNotifier<bool> isTargetCompleted = ValueNotifier(false);
+  int? _activeAlarmId;
 
   // Getters
   TimerState get state => _state;
@@ -47,6 +49,20 @@ class TimerService extends ChangeNotifier {
   void _initialize() async {
     final prefs = await SharedPreferences.getInstance();
     final status = prefs.getString('timer_status');
+    
+    // Check if there was a completed alarm while app was closed
+    final activeAlarmId = await AlarmService.getActiveAlarmId();
+    if (activeAlarmId != null) {
+      final isCompleted = await AlarmService.isAlarmCompleted(activeAlarmId);
+      if (isCompleted) {
+        // Alarm completed while app was closed
+        isTargetCompleted.value = true;
+        await AlarmService.cancelAlarm(activeAlarmId);
+      } else {
+        _activeAlarmId = activeAlarmId;
+      }
+    }
+    
     if (status != null) {
       final subjectName = prefs.getString('timer_subject');
       final elapsed = prefs.getInt('timer_elapsed');
@@ -80,6 +96,7 @@ class TimerService extends ChangeNotifier {
         _state = TimerState.stopped;
         _currentSession = null;
         _elapsedSeconds = 0;
+        _activeAlarmId = null;
         notifyListeners();
       }
     });
@@ -95,12 +112,39 @@ class TimerService extends ChangeNotifier {
     _elapsedSeconds = 0;
     _state = TimerState.running;
 
+    // Start background service for UI updates
     final service = FlutterBackgroundService();
     bool isRunning = await service.isRunning();
     if (!isRunning) {
       await service.startService();
     }
     service.invoke('start', {'subject': subject.toMap()});
+    
+    // Schedule alarm for target completion if target is set
+    if (subject.dailyTarget != null && subject.dailyTarget!.inSeconds > 0) {
+      // Create session first to get ID
+      _currentSession = StudySession(
+        subjectId: subject.id!,
+        startTime: DateTime.now(),
+        durationMinutes: 0,
+        isCompleted: false,
+      );
+      
+      final sessionId = await _dbHelper.insertStudySession(_currentSession!);
+      _currentSession = _currentSession!.copyWith(id: sessionId);
+      
+      // Schedule alarm
+      _activeAlarmId = await AlarmService.scheduleAlarm(
+        subject: subject,
+        targetDuration: subject.dailyTarget!,
+        sessionId: sessionId,
+      );
+      
+      if (_activeAlarmId != null) {
+        print('Alarm scheduled with ID: $_activeAlarmId');
+      }
+    }
+    
     notifyListeners();
     return true;
   }
@@ -126,6 +170,12 @@ class TimerService extends ChangeNotifier {
 
     _state = TimerState.stopped;
     FlutterBackgroundService().invoke('stop');
+    
+    // Cancel the alarm if active
+    if (_activeAlarmId != null) {
+      await AlarmService.cancelAlarm(_activeAlarmId);
+      _activeAlarmId = null;
+    }
 
     _currentSubject = null;
     _currentSession = null;

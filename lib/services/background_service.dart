@@ -70,28 +70,8 @@ void onStart(ServiceInstance service) async {
     service.invoke('update', {'elapsedSeconds': _elapsedSeconds});
     await _saveState('running');
 
-    if (_currentSubject != null &&
-        _currentSubject!.dailyTarget != null &&
-        _currentSubject!.dailyTarget!.inSeconds > 0 &&
-        _elapsedSeconds >= _currentSubject!.dailyTarget!.inSeconds) {
-      
-      final updatedSession = _currentSession!.copyWith(
-        endTime: DateTime.now(),
-        durationMinutes: _elapsedSeconds ~/ 60,
-        isCompleted: true,
-      );
-      await _dbHelper.updateStudySession(updatedSession);
-      
-      _showCompletionNotification(flutterLocalNotificationsPlugin, _currentSubject!.name, _settingsService);
-
-      service.invoke('completed', {'subject': _currentSubject!.toMap(), 'duration': _elapsedSeconds});
-      
-      _timer?.cancel();
-      _currentSubject = null;
-      _currentSession = null;
-      _elapsedSeconds = 0;
-      await _clearState();
-    }
+    // Note: Target completion is now handled by AlarmService
+    // This service only provides UI updates
 
     if (_elapsedSeconds % 60 == 0 && _currentSession != null) {
       final updatedSession = _currentSession!.copyWith(

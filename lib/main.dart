@@ -12,6 +12,7 @@ import 'screens/subjects_screen.dart';
 import 'screens/settings_screen.dart';
 
 import 'package:study_planner/services/background_service.dart';
+import 'package:study_planner/services/alarm_service.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -19,6 +20,7 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeService();
+  await AlarmService.initialize();
   const AndroidInitializationSettings initializationSettingsAndroid =
       AndroidInitializationSettings('@mipmap/ic_launcher');
   const InitializationSettings initializationSettings =

@@ -205,6 +205,19 @@ class DatabaseHelper {
     });
   }
 
+  Future<StudySession?> getStudySession(int id) async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'study_sessions',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (maps.isNotEmpty) {
+      return StudySession.fromMap(maps.first);
+    }
+    return null;
+  }
+
   Future<List<StudySession>> getStudySessionsBySubject(int subjectId) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(

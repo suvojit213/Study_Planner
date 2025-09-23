@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
 
 class Subject {
   final int? id;
@@ -51,6 +52,14 @@ class Subject {
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at']),
       color: Color(map['color'] ?? Colors.blue.value),
     );
+  }
+
+  String toJson() {
+    return jsonEncode(toMap());
+  }
+
+  factory Subject.fromJson(String jsonStr) {
+    return Subject.fromMap(jsonDecode(jsonStr));
   }
 
   Subject copyWith({
